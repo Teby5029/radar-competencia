@@ -2,8 +2,15 @@
 // Por ahora (paso 3) solo valida los datos. En los pasos siguientes acá se
 // llama a Firecrawl y a Claude.
 import { analisisSchema, erroresPorCampo } from "@/lib/validacion";
+import { pedidoAutenticado } from "@/lib/sesion";
 
 export async function POST(request: Request) {
+  // Segundo control de sesión (el primero es el "portero" de src/proxy.ts).
+  // Esta ruta gasta créditos, así que se verifica también acá.
+  if (!(await pedidoAutenticado(request))) {
+    return Response.json({ mensaje: "Necesitás iniciar sesión." }, { status: 401 });
+  }
+
   let cuerpo: unknown;
   try {
     cuerpo = await request.json();

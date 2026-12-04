@@ -3,6 +3,7 @@
 // Formulario para cargar un análisis: rubro, contexto opcional, de 2 a 4
 // competidores y la opción de forzar una lectura nueva de los sitios.
 import { useRef, useState, type SyntheticEvent } from "react";
+import { useRouter } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -26,6 +27,7 @@ type FilaCompetidor = { id: number; nombre: string; url: string };
 type Aviso = { tipo: "success" | "error"; texto: string } | null;
 
 export default function FormularioAnalisis() {
+  const router = useRouter();
   // Cada fila tiene un id propio para que React no las confunda al quitar una.
   const proximoId = useRef(MIN_COMPETIDORES + 1);
   const [rubro, setRubro] = useState("");
@@ -96,6 +98,10 @@ export default function FormularioAnalisis() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(datos),
       });
+      if (respuesta.status === 401) {
+        router.replace("/login"); // la sesión venció
+        return;
+      }
       const cuerpo = await respuesta.json();
       if (!respuesta.ok) {
         setErrores(cuerpo.errores ?? {});

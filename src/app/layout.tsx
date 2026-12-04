@@ -11,6 +11,7 @@ import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
 import "@fontsource/roboto/700.css";
 import theme from "@/theme";
+import BotonSalir from "@/components/BotonSalir";
 
 export const metadata: Metadata = {
   title: "Radar de competencia",
@@ -28,9 +29,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <CssBaseline />
             <AppBar position="sticky">
               <Toolbar>
-                <Typography variant="h6" component="span" sx={{ fontWeight: 500 }}>
+                <Typography
+                  variant="h6"
+                  component="span"
+                  sx={{ fontWeight: 500, flexGrow: 1 }}
+                >
                   Radar de competencia
                 </Typography>
+                <BotonSalir />
               </Toolbar>
             </AppBar>
             {children}
