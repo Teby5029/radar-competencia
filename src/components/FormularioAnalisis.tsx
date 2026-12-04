@@ -1,0 +1,259 @@
+"use client";
+
+// Formulario para cargar un análisis: rubro, contexto opcional, de 2 a 4
+// competidores y la opción de forzar una lectura nueva de los sitios.
+import { useRef, useState, type SyntheticEvent } from "react";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Checkbox from "@mui/material/Checkbox";
+import CircularProgress from "@mui/material/CircularProgress";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import FormHelperText from "@mui/material/FormHelperText";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import {
+  MAX_COMPETIDORES,
+  MIN_COMPETIDORES,
+  analisisSchema,
+  erroresPorCampo,
+} from "@/lib/validacion";
+
+type FilaCompetidor = { id: number; nombre: string; url: string };
+type Aviso = { tipo: "success" | "error"; texto: string } | null;
+
+export default function FormularioAnalisis() {
+  // Cada fila tiene un id propio para que React no las confunda al quitar una.
+  const proximoId = useRef(MIN_COMPETIDORES + 1);
+  const [rubro, setRubro] = useState("");
+  const [contexto, setContexto] = useState("");
+  const [competidores, setCompetidores] = useState<FilaCompetidor[]>([
+    { id: 1, nombre: "", url: "" },
+    { id: 2, nombre: "", url: "" },
+  ]);
+  const [forzarLectura, setForzarLectura] = useState(false);
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<Aviso>(null);
+
+  // Al editar un campo, se borra su mensaje de error.
+  function limpiarError(clave: string) {
+    if (errores[clave] || errores.competidores) {
+      const resto = { ...errores };
+      delete resto[clave];
+      delete resto.competidores;
+      setErrores(resto);
+    }
+  }
+
+  function cambiarCompetidor(indice: number, campo: "nombre" | "url", valor: string) {
+    setCompetidores((filas) =>
+      filas.map((f, i) => (i === indice ? { ...f, [campo]: valor } : f)),
+    );
+    limpiarError(`competidores.${indice}.${campo}`);
+  }
+
+  function agregarCompetidor() {
+    if (competidores.length >= MAX_COMPETIDORES) return;
+    setCompetidores((filas) => [...filas, { id: proximoId.current++, nombre: "", url: "" }]);
+    setErrores({});
+  }
+
+  function quitarCompetidor(indice: number) {
+    if (competidores.length <= MIN_COMPETIDORES) return;
+    setCompetidores((filas) => filas.filter((_, i) => i !== indice));
+    setErrores({}); // los índices cambian, así que se vuelven a calcular al enviar
+  }
+
+  async function enviar(evento: SyntheticEvent) {
+    evento.preventDefault();
+    setAviso(null);
+
+    const datos = {
+      rubro,
+      contexto,
+      competidores: competidores.map(({ nombre, url }) => ({ nombre, url })),
+      forzarLectura,
+    };
+
+    // 1) Validación en el navegador: avisa al instante, sin ir al servidor.
+    const local = analisisSchema.safeParse(datos);
+    if (!local.success) {
+      setErrores(erroresPorCampo(local.error));
+      setAviso({ tipo: "error", texto: "Revisá los datos marcados." });
+      return;
+    }
+    setErrores({});
+
+    // 2) Envío al servidor, que vuelve a validar.
+    setEnviando(true);
+    try {
+      const respuesta = await fetch("/api/analizar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos),
+      });
+      const cuerpo = await respuesta.json();
+      if (!respuesta.ok) {
+        setErrores(cuerpo.errores ?? {});
+        setAviso({ tipo: "error", texto: cuerpo.mensaje ?? "No se pudo procesar el pedido." });
+        return;
+      }
+      setAviso({ tipo: "success", texto: cuerpo.mensaje });
+    } catch {
+      setAviso({ tipo: "error", texto: "No se pudo conectar con el servidor. Probá de nuevo." });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Card component="form" onSubmit={enviar} noValidate>
+      <CardContent sx={{ p: { xs: 2, sm: 4 } }}>
+        <Typography variant="h5" component="h2" gutterBottom>
+          Nuevo análisis
+        </Typography>
+        <Typography color="text.secondary" sx={{ mb: 3 }}>
+          Cargá el producto o rubro y entre {MIN_COMPETIDORES} y {MAX_COMPETIDORES}{" "}
+          competidores con la URL de su sitio.
+        </Typography>
+
+        <Stack spacing={2.5}>
+          <TextField
+            label="Producto o rubro"
+            placeholder="Ej.: software de facturación para pymes"
+            value={rubro}
+            onChange={(e) => {
+              setRubro(e.target.value);
+              limpiarError("rubro");
+            }}
+            error={Boolean(errores.rubro)}
+            helperText={errores.rubro}
+            required
+            fullWidth
+          />
+
+          <TextField
+            label="Contexto de comparación (opcional)"
+            placeholder="Ej.: zona, segmento, tipo de cliente"
+            value={contexto}
+            onChange={(e) => {
+              setContexto(e.target.value);
+              limpiarError("contexto");
+            }}
+            error={Boolean(errores.contexto)}
+            helperText={
+              errores.contexto ??
+              "Ayuda a comparar de forma pareja. Si falta, el informe lo aclara en sus supuestos."
+            }
+            multiline
+            minRows={2}
+            fullWidth
+          />
+
+          <Box>
+            <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 1.5 }}>
+              Competidores ({competidores.length} de {MAX_COMPETIDORES})
+            </Typography>
+
+            <Stack spacing={1.5}>
+              {competidores.map((c, i) => (
+                <Box
+                  key={c.id}
+                  sx={{
+                    border: 1,
+                    borderColor: "divider",
+                    borderRadius: 2,
+                    p: 2,
+                    display: "flex",
+                    flexDirection: { xs: "column", sm: "row" },
+                    gap: 1.5,
+                    alignItems: { sm: "flex-start" },
+                  }}
+                >
+                  <TextField
+                    label={`Competidor ${i + 1}`}
+                    placeholder="Nombre"
+                    value={c.nombre}
+                    onChange={(e) => cambiarCompetidor(i, "nombre", e.target.value)}
+                    error={Boolean(errores[`competidores.${i}.nombre`])}
+                    helperText={errores[`competidores.${i}.nombre`]}
+                    size="small"
+                    sx={{ flex: 1 }}
+                  />
+                  <TextField
+                    label="URL del sitio"
+                    placeholder="https://www.ejemplo.com"
+                    value={c.url}
+                    onChange={(e) => cambiarCompetidor(i, "url", e.target.value)}
+                    error={Boolean(errores[`competidores.${i}.url`])}
+                    helperText={errores[`competidores.${i}.url`]}
+                    size="small"
+                    type="url"
+                    sx={{ flex: 1.5 }}
+                  />
+                  <Button
+                    onClick={() => quitarCompetidor(i)}
+                    disabled={competidores.length <= MIN_COMPETIDORES}
+                    color="secondary"
+                    sx={{ mt: { sm: 0.25 } }}
+                  >
+                    Quitar
+                  </Button>
+                </Box>
+              ))}
+            </Stack>
+
+            {errores.competidores && (
+              <FormHelperText error sx={{ mt: 1 }}>
+                {errores.competidores}
+              </FormHelperText>
+            )}
+
+            <Button
+              variant="outlined"
+              onClick={agregarCompetidor}
+              disabled={competidores.length >= MAX_COMPETIDORES}
+              sx={{ mt: 1.5 }}
+            >
+              + Agregar competidor
+            </Button>
+          </Box>
+
+          <Box>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={forzarLectura}
+                  onChange={(e) => setForzarLectura(e.target.checked)}
+                />
+              }
+              label="Forzar lectura nueva de los sitios"
+            />
+            <FormHelperText sx={{ mt: 0, ml: 4 }}>
+              Si no la marcás, se reutilizan las páginas leídas en las últimas horas para no
+              gastar créditos.
+            </FormHelperText>
+          </Box>
+
+          {aviso && <Alert severity={aviso.tipo}>{aviso.texto}</Alert>}
+
+          <Box>
+            <Button
+              type="submit"
+              variant="contained"
+              size="large"
+              disabled={enviando}
+              startIcon={enviando ? <CircularProgress size={18} color="inherit" /> : undefined}
+            >
+              {enviando ? "Enviando…" : "Analizar"}
+            </Button>
+          </Box>
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
