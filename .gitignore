@@ -1,0 +1,29 @@
+﻿# Secretos y configuración local
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Dependencias y cachés
+node_modules/
+__pycache__/
+*.pyc
+
+# Next.js (archivos que se generan al compilar)
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Despliegue
+.vercel/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Archivos de Windows / Mac
+Thumbs.db
+desktop.ini
+.DS_Store
