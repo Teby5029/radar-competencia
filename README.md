@@ -9,9 +9,13 @@ código ni de las instrucciones al modelo depende de una empresa concreta.
 
 ## Cómo funciona
 
+La pantalla de inicio ofrece dos caminos: **Nuevo informe** o **Informes
+guardados**. Desde el formulario, la lista y cada informe se puede volver al
+inicio.
+
 1. El usuario carga el producto o rubro, un contexto de comparación opcional
-   (zona, segmento, tipo de cliente…) y entre 2 y 4 competidores con la URL de
-   su sitio.
+   (zona, segmento, tipo de cliente…), un criterio de recomendación opcional y
+   entre 2 y 4 competidores con la URL de su sitio.
 2. **Firecrawl** lista cada sitio, la app elige hasta 5 páginas relevantes
    (inicio, precios, planes, productos…) y las lee como texto (markdown).
 3. Lo leído se guarda en una **caché** (Postgres) durante 24 h, para no gastar
@@ -29,9 +33,16 @@ código ni de las instrucciones al modelo depende de una empresa concreta.
    | Fuente no verificada | La URL indicada no es ninguna de las páginas leídas. |
    | No encontrado | El dato no aparece en las páginas leídas. |
 
-6. El informe termina con **"Supuestos y aclaraciones"**: lo que condiciona la
+6. Después de los precios va la **recomendación de compra o contratación**
+   (hasta 400 caracteres), basada solo en los datos de la matriz. El criterio
+   por defecto es "mejor relación calidad-precio"; el usuario puede indicar
+   otro en el formulario.
+7. El informe termina con **"Supuestos y aclaraciones"**: lo que condiciona la
    comparación (zona, promociones, datos faltantes, páginas que no se pudieron
-   leer, uso de la caché). Se puede descargar en JSON.
+   leer, uso de la caché, criterio usado). Se puede descargar en JSON.
+8. Cada informe **se guarda solo** al terminar y la app abre su página propia
+   (`/informes/<id>`). Volver a verlo no llama a Firecrawl ni a Claude, así que
+   no gasta créditos. Los informes no se borran desde la app.
 
 Mientras corre (1 a 3 minutos), la pantalla muestra el avance en vivo.
 
@@ -41,7 +52,7 @@ Mientras corre (1 a 3 minutos), la pantalla muestra el avance en vivo.
 - [MUI](https://mui.com) para la estética Material Design
 - [Firecrawl](https://firecrawl.dev) para leer los sitios
 - [API de Anthropic](https://docs.anthropic.com) (Claude) para armar la matriz
-- Postgres en [Neon](https://neon.tech) para la caché
+- Postgres en [Neon](https://neon.tech) para la caché y los informes guardados
 - Despliegue en [Vercel](https://vercel.com)
 
 ### Archivos principales
@@ -55,6 +66,9 @@ Mientras corre (1 a 3 minutos), la pantalla muestra el avance en vivo.
 | `src/lib/claude.ts` | Instrucciones y llamada a Claude |
 | `src/lib/esquema.ts` | Formato de la matriz y del informe |
 | `src/lib/cache.ts` | **Único** módulo que toca la caché (se puede cambiar el almacenamiento sin tocar el resto) |
+| `src/lib/informes.ts` | **Único** módulo que guarda y lee los informes guardados |
+| `src/app/page.tsx` | Inicio: nuevo informe o informes guardados |
+| `src/app/nuevo/`, `src/app/informes/` | Formulario, lista de informes e informe guardado |
 | `src/components/ResultadoInforme.tsx` | Pantalla del informe |
 
 ## Credenciales y seguridad
@@ -71,7 +85,7 @@ Mientras corre (1 a 3 minutos), la pantalla muestra el avance en vivo.
 |---|---|
 | `FIRECRAWL_API_KEY` | Leer los sitios |
 | `ANTHROPIC_API_KEY` | Usar Claude |
-| `DATABASE_URL` | Conexión a Postgres (la caché) |
+| `DATABASE_URL` | Conexión a Postgres (caché e informes guardados) |
 | `APP_PASSWORD` | Contraseña para entrar a la app |
 | `AUTH_SECRET` | Secreto aleatorio de 32 caracteres o más para firmar la sesión |
 | `CLAUDE_MODEL` | Modelo de Claude (por defecto `claude-sonnet-5-5`) |
@@ -93,12 +107,13 @@ Para generar un `AUTH_SECRET`:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-La tabla de la caché se crea sola la primera vez.
+Las tablas de la caché y de los informes se crean solas la primera vez.
 
 ### Scripts de prueba
 
 ```bash
 npm run probar:cache                                   # caché contra la base (no gasta créditos)
+npm run probar:informes                                # informes guardados contra la base (no gasta créditos)
 npm run probar:firecrawl -- <url> "<rubro>"            # lectura de un sitio (gasta créditos)
 npm run probar:analisis -- scripts/ejemplos/caso-prueba-internet-hogar.json   # análisis completo
 ```
@@ -110,7 +125,7 @@ npm run probar:analisis -- scripts/ejemplos/caso-prueba-internet-hogar.json   # 
    `AUTH_SECRET` y una `APP_PASSWORD` propios de producción.
 3. Desplegar. La ruta del análisis tiene un tiempo máximo de 300 s (`maxDuration`).
 
-## Limitaciones conocidas (V1)
+## Limitaciones conocidas
 
 - Lee lo que cada sitio publica. No verifica cobertura, disponibilidad ni
   condiciones particulares; eso se declara en "Supuestos y aclaraciones".
@@ -119,8 +134,8 @@ npm run probar:analisis -- scripts/ejemplos/caso-prueba-internet-hogar.json   # 
 - Los sitios que se arman solo con JavaScript o que bloquean lectores
   automáticos pueden leerse parcialmente.
 
-## Próximas versiones
+## Versiones
 
-- **V2: informes guardados.** La base y el formato del informe ya están listos
-  para guardarlos tal cual.
+- La V1 quedó marcada con el tag `v1.0`. La V2 suma informes guardados,
+  pantalla de inicio y recomendación de compra.
 - **Extra:** conexión con el caso "Voz del cliente".
