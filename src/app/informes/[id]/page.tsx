@@ -15,22 +15,29 @@ async function VistaInforme({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
   const resultado = await obtenerInforme(id).then(
-    (informe) => ({ informe, error: null }),
+    (guardado) => ({ guardado, error: null }),
     (error: unknown) => ({
-      informe: null,
+      guardado: null,
       error: error instanceof Error ? error.message : "No se pudo leer el informe.",
     }),
   );
 
   if (resultado.error) return <Alert severity="error">{resultado.error}</Alert>;
-  if (!resultado.informe) {
+  if (!resultado.guardado) {
     return (
       <Alert severity="warning">
         No se encontró este informe. Puede que el link esté incompleto.
       </Alert>
     );
   }
-  return <ResultadoInforme informe={resultado.informe} />;
+  return (
+    <>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        Creado por: {resultado.guardado.creadoPor ?? "sin dato"}
+      </Typography>
+      <ResultadoInforme informe={resultado.guardado.informe} />
+    </>
+  );
 }
 
 export default function PaginaInforme({ params }: PageProps<"/informes/[id]">) {

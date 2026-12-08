@@ -53,7 +53,12 @@ async function leerMensajes(
   if (pendiente.trim()) alRecibir(JSON.parse(pendiente) as MensajeAnalisis);
 }
 
-export default function FormularioAnalisis() {
+export default function FormularioAnalisis({
+  bloqueado = false,
+}: {
+  /** El usuario de demostración ya usó todos sus informes. */
+  bloqueado?: boolean;
+}) {
   const router = useRouter();
   // Cada fila tiene un id propio para que React no las confunda al quitar una.
   const proximoId = useRef(MIN_COMPETIDORES + 1);
@@ -404,7 +409,7 @@ export default function FormularioAnalisis() {
                 type="submit"
                 variant="contained"
                 size="large"
-                disabled={enviando}
+                disabled={enviando || bloqueado}
                 startIcon={
                   enviando ? (
                     <CircularProgress size={18} color="inherit" />

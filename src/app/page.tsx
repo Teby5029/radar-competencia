@@ -1,10 +1,13 @@
 // Pantalla de inicio: empezar un informe nuevo o ver los guardados.
+import { Suspense } from "react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import BotonEnlace from "@/components/BotonEnlace";
+import LeyendaDemo from "@/components/LeyendaDemo";
+import { cupoDe, usuarioActual } from "@/lib/cupo";
 
 const opciones = [
   {
@@ -25,6 +28,13 @@ const opciones = [
   },
 ];
 
+/** Leyenda del usuario de demostración (se averigua al recibir el pedido). */
+async function Leyenda() {
+  const usuario = await usuarioActual();
+  const cupo = usuario ? await cupoDe(usuario).catch(() => null) : null;
+  return <LeyendaDemo cupo={cupo} />;
+}
+
 export default function Inicio() {
   return (
     <Container maxWidth="md" sx={{ py: { xs: 3, sm: 6 } }}>
@@ -35,6 +45,9 @@ export default function Inicio() {
         La app lee los sitios de los competidores y arma una matriz comparativa de
         propuesta de valor, funcionalidades y precios, con la fuente de cada dato.
       </Typography>
+      <Suspense fallback={null}>
+        <Leyenda />
+      </Suspense>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={3}>
         {opciones.map((o) => (
           <Card key={o.href} sx={{ flex: 1, display: "flex" }}>

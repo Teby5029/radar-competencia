@@ -9,6 +9,7 @@
 // Las claves de API se usan solo acá, en el servidor; nunca viajan al navegador.
 import { generarInforme } from "@/lib/analisis";
 import { describirErrorClaude } from "@/lib/claude";
+import { cupoDe } from "@/lib/cupo";
 import type { MensajeAnalisis } from "@/lib/esquema";
 import { guardarInforme } from "@/lib/informes";
 import { usuarioDePedido } from "@/lib/sesion";
@@ -26,6 +27,25 @@ export async function POST(request: Request) {
     return Response.json(
       { mensaje: "Necesitás iniciar sesión." },
       { status: 401 },
+    );
+  }
+
+  // Límite del usuario de demostración. Se controla acá, en el servidor, para
+  // que no se pueda saltear desde el navegador.
+  try {
+    const cupo = await cupoDe(usuario);
+    if (cupo && cupo.restantes <= 0) {
+      return Response.json(
+        {
+          mensaje: `Este usuario de demostración ya creó todos los informes que tiene permitidos (${cupo.limite}). Podés seguir viendo los informes guardados.`,
+        },
+        { status: 403 },
+      );
+    }
+  } catch (error) {
+    return Response.json(
+      { mensaje: error instanceof Error ? error.message : "No se pudo revisar el cupo de informes." },
+      { status: 500 },
     );
   }
 
@@ -79,7 +99,7 @@ export async function POST(request: Request) {
         // igual se entrega: el análisis ya se hizo (y se pagó).
         enviar({ tipo: "avance", mensaje: "Guardando el informe…" });
         try {
-          const id = await guardarInforme(informe);
+          const id = await guardarInforme(informe, usuario);
           enviar({ tipo: "resultado", informe, id });
         } catch (error) {
           const motivo = error instanceof Error ? error.message : "error desconocido";

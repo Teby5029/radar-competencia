@@ -8,11 +8,18 @@
 import { existsSync } from "node:fs";
 import { db } from "@/lib/db";
 import type { Informe } from "@/lib/esquema";
-import { esIdValido, guardarInforme, listarInformes, obtenerInforme } from "@/lib/informes";
+import {
+  contarInformesDe,
+  esIdValido,
+  guardarInforme,
+  listarInformes,
+  obtenerInforme,
+} from "@/lib/informes";
 
 if (existsSync(".env")) process.loadEnvFile(".env"); // lee el .env como lo hace Next.js
 
 const RUBRO_PRUEBA = "Rubro de prueba (probar-informes)";
+const AUTOR_PRUEBA = "autor-de-prueba"; // no es un usuario real de la app
 let fallas = 0;
 
 function revisar(descripcion: string, ok: boolean) {
@@ -53,8 +60,10 @@ const informePrueba: Informe = {
 
 async function main() {
   // 1) Guardar
-  const idCreado = await guardarInforme(informePrueba);
+  const antes = await contarInformesDe(AUTOR_PRUEBA);
+  const idCreado = await guardarInforme(informePrueba, AUTOR_PRUEBA);
   revisar("Al guardar se recibe un id con formato válido", esIdValido(idCreado));
+  revisar("El conteo del autor sube en 1", (await contarInformesDe(AUTOR_PRUEBA)) === antes + 1);
 
   // 2) Aparece primero en la lista (es el más nuevo)
   const lista = await listarInformes();
@@ -65,13 +74,15 @@ async function main() {
     "El resumen trae rubro y nombres de competidores",
     resumen?.rubro === RUBRO_PRUEBA && resumen.competidores.join(",") === "Competidor A,Competidor B",
   );
+  revisar("El resumen trae el autor", resumen?.creadoPor === AUTOR_PRUEBA);
 
   // 3) Leerlo de nuevo da exactamente lo mismo que se guardó
   const leido = await obtenerInforme(idCreado);
   revisar(
     "El informe leído es idéntico al guardado",
-    JSON.stringify(ordenar(leido)) === JSON.stringify(ordenar(informePrueba)),
+    JSON.stringify(ordenar(leido?.informe)) === JSON.stringify(ordenar(informePrueba)),
   );
+  revisar("El informe leído trae el autor", leido?.creadoPor === AUTOR_PRUEBA);
 
   // 4) Ids que no existen o con formato inválido
   revisar(

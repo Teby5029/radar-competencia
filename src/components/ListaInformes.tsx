@@ -39,7 +39,7 @@ export default function ListaInformes({ informes }: { informes: ResumenInforme[]
                 {r.competidores.join(" · ")}
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                {fechaYHora(r.creadoEn)}
+                {fechaYHora(r.creadoEn)} · Creado por: {r.creadoPor ?? "sin dato"}
               </Typography>
             </CardContent>
           </CardActionArea>
