@@ -148,6 +148,50 @@ function DatoCelda({
   );
 }
 
+/** Leyenda de las etiquetas de verificación (se muestra al pasar el mouse por el encabezado). */
+function LeyendaEtiquetas() {
+  const orden: Verificacion[] = [
+    "verificado",
+    "cita_no_hallada",
+    "fuente_desconocida",
+    "no_encontrado",
+  ];
+  return (
+    <Box sx={{ p: 1 }}>
+      <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
+        Qué significa cada etiqueta
+      </Typography>
+      <Stack spacing={1.5}>
+        {orden.map((v) => (
+          <Stack
+            key={v}
+            direction="row"
+            spacing={1.5}
+            sx={{ alignItems: "flex-start" }}
+          >
+            <Chip
+              label={ETIQUETAS[v].texto}
+              color={ETIQUETAS[v].color}
+              size="small"
+              variant="outlined"
+              sx={{ flexShrink: 0, minWidth: 96 }}
+            />
+            <Typography variant="body2">{ETIQUETAS[v].ayuda}</Typography>
+          </Stack>
+        ))}
+      </Stack>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: "block", mt: 1.5 }}
+      >
+        La app comprueba cada dato buscando, en la página indicada, la frase que
+        lo respalda.
+      </Typography>
+    </Box>
+  );
+}
+
 function Seccion({
   titulo,
   children,
@@ -203,68 +247,90 @@ export default function ResultadoInforme({ informe }: { informe: Informe }) {
 
   return (
     <Stack spacing={3}>
-      {/* Encabezado */}
-      <Card>
-        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={2}
-            sx={{ justifyContent: "space-between" }}
-          >
-            <Box>
-              <Typography variant="h5" component="h2">
-                Matriz comparativa: {informe.rubro}
-              </Typography>
-              <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                {informe.contexto || "Sin contexto de comparación"} · Generado
-                el {fechaYHora(informe.generadoEn)}
-              </Typography>
-            </Box>
-            <Box>
-              <Button variant="outlined" onClick={() => descargarJson(informe)}>
-                Descargar (JSON)
-              </Button>
-            </Box>
-          </Stack>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ mt: 2, flexWrap: "wrap", rowGap: 1 }}
-          >
-            <Chip
-              label={`${cuenta("verificado")} verificados`}
-              color="success"
-              size="small"
-              variant="outlined"
-            />
-            <Chip
-              label={`${cuenta("no_encontrado")} no encontrados`}
-              size="small"
-              variant="outlined"
-            />
-            {cuenta("cita_no_hallada") > 0 && (
+      {/* Encabezado: al pasar el mouse muestra qué significa cada etiqueta */}
+      <Tooltip
+        title={<LeyendaEtiquetas />}
+        placement="bottom-start"
+        enterDelay={300}
+        slotProps={{
+          tooltip: {
+            sx: {
+              bgcolor: "background.paper",
+              color: "text.primary",
+              border: 1,
+              borderColor: "divider",
+              boxShadow: 3,
+              maxWidth: 480,
+            },
+          },
+        }}
+      >
+        <Card sx={{ cursor: "help" }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={2}
+              sx={{ justifyContent: "space-between" }}
+            >
+              <Box>
+                <Typography variant="h5" component="h2">
+                  Matriz comparativa: {informe.rubro}
+                </Typography>
+                <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+                  {informe.contexto || "Sin contexto de comparación"} · Generado
+                  el {fechaYHora(informe.generadoEn)}
+                </Typography>
+              </Box>
+              <Box>
+                <Button
+                  variant="outlined"
+                  onClick={() => descargarJson(informe)}
+                >
+                  Descargar (JSON)
+                </Button>
+              </Box>
+            </Stack>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ mt: 2, flexWrap: "wrap", rowGap: 1 }}
+            >
               <Chip
-                label={`${cuenta("cita_no_hallada")} para revisar`}
-                color="warning"
+                label={`${cuenta("verificado")} verificados`}
+                color="success"
                 size="small"
                 variant="outlined"
               />
-            )}
-            {cuenta("fuente_desconocida") > 0 && (
               <Chip
-                label={`${cuenta("fuente_desconocida")} con fuente no verificada`}
-                color="error"
+                label={`${cuenta("no_encontrado")} no encontrados`}
                 size="small"
                 variant="outlined"
               />
-            )}
-          </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-            Pasá el mouse sobre la etiqueta de cada dato para ver la cita de la
-            página que lo respalda.
-          </Typography>
-        </CardContent>
-      </Card>
+              {cuenta("cita_no_hallada") > 0 && (
+                <Chip
+                  label={`${cuenta("cita_no_hallada")} para revisar`}
+                  color="warning"
+                  size="small"
+                  variant="outlined"
+                />
+              )}
+              {cuenta("fuente_desconocida") > 0 && (
+                <Chip
+                  label={`${cuenta("fuente_desconocida")} con fuente no verificada`}
+                  color="error"
+                  size="small"
+                  variant="outlined"
+                />
+              )}
+            </Stack>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              Pasá el mouse por este recuadro para ver qué significa cada
+              etiqueta, y sobre la etiqueta de cada dato para ver la cita de la
+              página que lo respalda.
+            </Typography>
+          </CardContent>
+        </Card>
+      </Tooltip>
 
       {/* Propuesta de valor y funcionalidades: una columna por competidor */}
       <Seccion titulo="Propuesta de valor y funcionalidades">

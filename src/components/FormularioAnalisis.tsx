@@ -220,6 +220,7 @@ export default function FormularioAnalisis() {
             <TextField
               label="Producto o rubro"
               placeholder="Ej.: software de facturación para pymes"
+              slotProps={{ inputLabel: { shrink: true } }}
               value={rubro}
               onChange={(e) => {
                 setRubro(e.target.value);
@@ -233,7 +234,8 @@ export default function FormularioAnalisis() {
 
             <TextField
               label="Contexto de comparación (opcional)"
-              placeholder="Ej.: zona, segmento, tipo de cliente"
+              placeholder="Ej.: pymes de Córdoba con hasta 10 empleados; comparar planes mensuales"
+              slotProps={{ inputLabel: { shrink: true } }}
               value={contexto}
               onChange={(e) => {
                 setContexto(e.target.value);
@@ -271,7 +273,8 @@ export default function FormularioAnalisis() {
                   >
                     <TextField
                       label={`Competidor ${i + 1}`}
-                      placeholder="Nombre"
+                      placeholder="Ej.: nombre de la marca"
+                      slotProps={{ inputLabel: { shrink: true } }}
                       value={c.nombre}
                       onChange={(e) =>
                         cambiarCompetidor(i, "nombre", e.target.value)
@@ -283,7 +286,8 @@ export default function FormularioAnalisis() {
                     />
                     <TextField
                       label="URL del sitio"
-                      placeholder="https://www.ejemplo.com"
+                      placeholder="Ej.: www.ejemplo.com"
+                      slotProps={{ inputLabel: { shrink: true } }}
                       value={c.url}
                       onChange={(e) =>
                         cambiarCompetidor(i, "url", e.target.value)
