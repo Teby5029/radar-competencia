@@ -1,0 +1,10 @@
+{
+  "rubro": "Internet para el hogar",
+  "contexto": "Hogar en CABA. Dirección de referencia: Av. Corrientes 1000, CABA",
+  "competidores": [
+    { "nombre": "Movistar", "url": "https://www.movistar.com.ar" },
+    { "nombre": "Claro", "url": "https://www.claro.com.ar" },
+    { "nombre": "Personal", "url": "https://www.personal.com.ar" }
+  ],
+  "forzarLectura": false
+}

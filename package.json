@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "probar:cache": "tsx scripts/probar-cache.ts",
-    "probar:firecrawl": "tsx scripts/probar-firecrawl.ts"
+    "probar:firecrawl": "tsx scripts/probar-firecrawl.ts",
+    "probar:analisis": "tsx scripts/probar-analisis.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
