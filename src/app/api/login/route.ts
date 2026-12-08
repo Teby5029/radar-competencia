@@ -1,9 +1,9 @@
-// Recibe la contraseña. Si es correcta, entrega la cookie de sesión.
+// Recibe usuario y contraseña. Si son correctos, entrega la cookie de sesión.
 import {
   COOKIE_SESION,
   DURACION_SESION_SEGUNDOS,
   accesoConfigurado,
-  contrasenaCorrecta,
+  credencialesCorrectas,
   crearTokenSesion,
 } from "@/lib/sesion";
 
@@ -21,22 +21,26 @@ export async function POST(request: Request) {
     );
   }
 
+  let usuario = "";
   let contrasena = "";
   try {
     const cuerpo = await request.json();
+    if (typeof cuerpo?.usuario === "string") usuario = cuerpo.usuario;
     if (typeof cuerpo?.contrasena === "string") contrasena = cuerpo.contrasena;
   } catch {
-    // cuerpo inválido: se trata como contraseña vacía
+    // cuerpo inválido: se trata como usuario y contraseña vacíos
   }
 
-  if (!(await contrasenaCorrecta(contrasena))) {
+  const usuarioValido = await credencialesCorrectas(usuario, contrasena);
+  if (!usuarioValido) {
     await esperar(1000); // frena los intentos de adivinar la contraseña a la fuerza
-    return Response.json({ mensaje: "La contraseña no es correcta." }, { status: 401 });
+    // No se dice cuál de los dos falló, para no dar pistas.
+    return Response.json({ mensaje: "Usuario o contraseña incorrectos." }, { status: 401 });
   }
 
   const respuesta = Response.json({ ok: true });
   const atributos = [
-    `${COOKIE_SESION}=${encodeURIComponent(await crearTokenSesion())}`,
+    `${COOKIE_SESION}=${encodeURIComponent(await crearTokenSesion(usuarioValido))}`,
     "Path=/",
     `Max-Age=${DURACION_SESION_SEGUNDOS}`,
     "HttpOnly", // el código del navegador no puede leerla

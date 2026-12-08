@@ -11,7 +11,7 @@ import { generarInforme } from "@/lib/analisis";
 import { describirErrorClaude } from "@/lib/claude";
 import type { MensajeAnalisis } from "@/lib/esquema";
 import { guardarInforme } from "@/lib/informes";
-import { pedidoAutenticado } from "@/lib/sesion";
+import { usuarioDePedido } from "@/lib/sesion";
 import { analisisSchema, erroresPorCampo } from "@/lib/validacion";
 
 // Tiempo máximo de la ruta, en segundos. Vercel lo respeta al desplegar.
@@ -21,7 +21,8 @@ export const maxDuration = 300;
 const INTERVALO_LATIDO_MS = 15_000;
 
 export async function POST(request: Request) {
-  if (!(await pedidoAutenticado(request))) {
+  const usuario = await usuarioDePedido(request);
+  if (!usuario) {
     return Response.json(
       { mensaje: "Necesitás iniciar sesión." },
       { status: 401 },

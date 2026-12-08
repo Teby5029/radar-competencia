@@ -1,6 +1,6 @@
 "use client";
 
-// Formulario de contraseña. Si es correcta, vuelve a la pantalla que se
+// Formulario de usuario y contraseña. Si son correctos, vuelve a la pantalla que se
 // quería abrir (o al inicio).
 import { useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -16,14 +16,15 @@ import { rutaInternaSegura } from "@/lib/rutas";
 
 export default function FormularioLogin() {
   const router = useRouter();
+  const [usuario, setUsuario] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   async function ingresar(evento: SyntheticEvent) {
     evento.preventDefault();
-    if (!contrasena) {
-      setError("Escribí la contraseña.");
+    if (!usuario.trim() || !contrasena) {
+      setError("Escribí el usuario y la contraseña.");
       return;
     }
     setError(null);
@@ -32,7 +33,7 @@ export default function FormularioLogin() {
       const respuesta = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contrasena }),
+        body: JSON.stringify({ usuario, contrasena }),
       });
       if (!respuesta.ok) {
         const cuerpo = await respuesta.json().catch(() => ({}));
@@ -57,14 +58,22 @@ export default function FormularioLogin() {
           Ingresar
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          Esta app usa créditos pagos. Escribí la contraseña de acceso para continuar.
+          Esta app usa créditos pagos. Ingresá con tu usuario y contraseña para continuar.
         </Typography>
         <Stack spacing={2.5}>
+          <TextField
+            label="Usuario"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoFocus
+            value={usuario}
+            onChange={(e) => setUsuario(e.target.value)}
+            fullWidth
+          />
           <TextField
             label="Contraseña"
             type="password"
             autoComplete="current-password"
-            autoFocus
             value={contrasena}
             onChange={(e) => setContrasena(e.target.value)}
             fullWidth

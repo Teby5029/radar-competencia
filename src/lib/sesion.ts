@@ -1,13 +1,15 @@
-// Sesión con contraseña compartida.
+// Sesión con usuario y contraseña (los usuarios están en usuarios.ts).
 //
 // Cómo funciona, en simple:
-// - Quien escribe la contraseña correcta recibe una "cookie" (un dato que el
-//   navegador guarda y manda en cada pedido) con una fecha de vencimiento y una
-//   firma.
+// - Quien escribe un usuario y su contraseña correcta recibe una "cookie" (un
+//   dato que el navegador guarda y manda en cada pedido) con el usuario, una
+//   fecha de vencimiento y una firma.
 // - La firma se calcula con AUTH_SECRET, que solo conoce el servidor. Si alguien
-//   modifica la cookie o inventa una, la firma no coincide y se rechaza.
+//   modifica la cookie (por ejemplo, para cambiar de usuario) o inventa una, la
+//   firma no coincide y se rechaza.
 // - Se usa la criptografía que ya viene incluida en Node (Web Crypto): no hace
 //   falta instalar nada.
+import { contrasenaDe, esUsuario, type NombreUsuario } from "@/lib/usuarios";
 
 export const COOKIE_SESION = "radar_sesion";
 export const DURACION_SESION_SEGUNDOS = 7 * 24 * 60 * 60; // 7 días
@@ -43,49 +45,68 @@ function secretoDeFirma(): string | null {
   return secreto && secreto.length >= 32 ? secreto : null;
 }
 
-/** Indica si la app tiene configurados la contraseña y el secreto. */
+/** Indica si la app tiene configurados la contraseña de admin y el secreto. */
 export function accesoConfigurado(): boolean {
-  return Boolean(process.env.APP_PASSWORD) && secretoDeFirma() !== null;
+  return contrasenaDe("admin") !== null && secretoDeFirma() !== null;
 }
 
 /**
- * Compara la contraseña escrita con APP_PASSWORD.
- * Se comparan las firmas de ambas (de igual largo) para que el tiempo de
- * respuesta no revele cuántos caracteres coinciden.
+ * Comprueba usuario y contraseña. Devuelve el usuario si son correctos, o null.
+ * Se comparan firmas (de igual largo) y se hace el mismo trabajo exista o no el
+ * usuario, para que el tiempo de respuesta no dé pistas.
  */
-export async function contrasenaCorrecta(escrita: string): Promise<boolean> {
-  const real = process.env.APP_PASSWORD;
+export async function credencialesCorrectas(
+  usuario: string,
+  contrasena: string,
+): Promise<NombreUsuario | null> {
   const secreto = secretoDeFirma();
-  if (!real || !secreto) return false;
-  const [a, b] = await Promise.all([firmar(escrita, secreto), firmar(real, secreto)]);
-  return igualesTiempoConstante(a, b);
+  if (!secreto) return null;
+  const nombre = usuario.trim().toLowerCase();
+  const existe = esUsuario(nombre);
+  const real = existe ? contrasenaDe(nombre) : null;
+  // Si el usuario no existe o está desactivado, se compara contra un valor al
+  // azar: el resultado es "incorrecto", pero tarda lo mismo.
+  const referencia = real ?? crypto.randomUUID();
+  const [a, b] = await Promise.all([firmar(contrasena, secreto), firmar(referencia, secreto)]);
+  const coincide = igualesTiempoConstante(a, b);
+  return coincide && existe && real !== null ? nombre : null;
 }
 
-/** Crea el valor de la cookie: "vencimiento.firma". */
-export async function crearTokenSesion(): Promise<string> {
+/** Crea el valor de la cookie: "usuario.vencimiento.firma". */
+export async function crearTokenSesion(usuario: NombreUsuario): Promise<string> {
   const secreto = secretoDeFirma();
   if (!secreto) throw new Error("Falta configurar AUTH_SECRET (mínimo 32 caracteres).");
   const vence = Math.floor(Date.now() / 1000) + DURACION_SESION_SEGUNDOS;
-  return `${vence}.${await firmar(String(vence), secreto)}`;
+  return `${usuario}.${vence}.${await firmar(`${usuario}.${vence}`, secreto)}`;
 }
 
-/** Verifica que la cookie tenga una firma válida y no esté vencida. */
-export async function tokenSesionValido(token: string | undefined): Promise<boolean> {
+/**
+ * Lee la cookie y devuelve su usuario si la firma es válida, no venció y el
+ * usuario sigue activo (con contraseña configurada). Si no, null.
+ */
+export async function usuarioDelToken(token: string | undefined): Promise<NombreUsuario | null> {
   const secreto = secretoDeFirma();
-  if (!token || !secreto) return false;
-  const [vence, firma] = token.split(".");
-  if (!vence || !firma || !/^\d+$/.test(vence)) return false;
-  if (Number(vence) < Math.floor(Date.now() / 1000)) return false;
-  return igualesTiempoConstante(firma, await firmar(vence, secreto));
+  if (!token || !secreto) return null;
+  const [usuario, vence, firma] = token.split(".");
+  if (!usuario || !vence || !firma || !/^\d+$/.test(vence)) return null;
+  if (!esUsuario(usuario) || contrasenaDe(usuario) === null) return null;
+  if (Number(vence) < Math.floor(Date.now() / 1000)) return null;
+  const valida = igualesTiempoConstante(firma, await firmar(`${usuario}.${vence}`, secreto));
+  return valida ? usuario : null;
 }
 
-/** Verifica la sesión de un pedido leyendo su cookie. */
-export async function pedidoAutenticado(request: Request): Promise<boolean> {
+/** Verifica que la cookie de sesión sea válida. */
+export async function tokenSesionValido(token: string | undefined): Promise<boolean> {
+  return (await usuarioDelToken(token)) !== null;
+}
+
+/** Devuelve el usuario de un pedido leyendo su cookie, o null si no hay sesión válida. */
+export async function usuarioDePedido(request: Request): Promise<NombreUsuario | null> {
   const cookies = request.headers.get("cookie") ?? "";
   const valor = cookies
     .split(";")
     .map((c) => c.trim())
     .find((c) => c.startsWith(`${COOKIE_SESION}=`))
     ?.slice(COOKIE_SESION.length + 1);
-  return tokenSesionValido(valor ? decodeURIComponent(valor) : undefined);
+  return usuarioDelToken(valor ? decodeURIComponent(valor) : undefined);
 }
