@@ -136,5 +136,6 @@ export type Informe = {
 export type MensajeAnalisis =
   | { tipo: "avance"; mensaje: string }
   | { tipo: "latido" } // mantiene viva la conexión mientras no hay novedades
-  | { tipo: "resultado"; informe: Informe }
+  // id: el informe quedó guardado. Sin id: no se pudo guardar (avisoGuardado dice por qué).
+  | { tipo: "resultado"; informe: Informe; id?: string; avisoGuardado?: string }
   | { tipo: "error"; mensaje: string };

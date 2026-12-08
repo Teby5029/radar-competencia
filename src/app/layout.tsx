@@ -1,5 +1,6 @@
 // Estructura común a todas las pantallas: idioma, tipografía, tema Material
 // y la barra superior.
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import { ThemeProvider } from "@mui/material/styles";
@@ -36,7 +37,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 >
                   Radar de competencia
                 </Typography>
-                <BotonSalir />
+                {/* BotonSalir lee la ruta actual; en las rutas con datos
+                    variables (como /informes/[id]) eso se resuelve al pedir
+                    la página, así que va dentro de Suspense. */}
+                <Suspense fallback={null}>
+                  <BotonSalir />
+                </Suspense>
               </Toolbar>
             </AppBar>
             {children}

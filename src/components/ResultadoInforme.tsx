@@ -27,14 +27,7 @@ import {
   type Informe,
   type Verificacion,
 } from "@/lib/esquema";
-
-/** Fecha en formato AAAA-MM-DD, según el reloj de quien mira el informe. */
-const fecha = (iso: string) => new Date(iso).toLocaleDateString("sv-SE");
-const fechaYHora = (iso: string) =>
-  new Date(iso).toLocaleString("es-AR", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+import { fecha, fechaYHora } from "@/lib/fechas";
 
 /** URL corta para mostrar: dominio + ruta, sin "https://" ni "www.". */
 function urlCorta(url: string) {

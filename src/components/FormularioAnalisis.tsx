@@ -176,12 +176,23 @@ export default function FormularioAnalisis() {
       }
 
       let terminado = false;
+      const guardado: { id: string | null } = { id: null };
       await leerMensajes(respuesta.body, (m) => {
         if (m.tipo === "avance") setAvances((lista) => [...lista, m.mensaje]);
         else if (m.tipo === "resultado") {
           terminado = true;
-          setInforme(m.informe);
-          setAviso({ tipo: "success", texto: "Análisis terminado." });
+          if (m.id) {
+            // Quedó guardado: se pasa a su página propia.
+            setAvances((lista) => [...lista, "Abriendo el informe guardado…"]);
+            guardado.id = m.id;
+          } else {
+            // No se pudo guardar: se muestra acá abajo, como en la V1.
+            setInforme(m.informe);
+            setAviso({
+              tipo: "error",
+              texto: `Análisis terminado. ${m.avisoGuardado ?? "El informe no se pudo guardar."}`,
+            });
+          }
         } else if (m.tipo === "error") {
           terminado = true;
           setAviso({
@@ -190,6 +201,10 @@ export default function FormularioAnalisis() {
           });
         }
       });
+      if (guardado.id) {
+        router.push(`/informes/${guardado.id}`);
+        return;
+      }
       if (!terminado) {
         setAviso({
           tipo: "error",

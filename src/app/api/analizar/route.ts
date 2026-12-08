@@ -10,6 +10,7 @@
 import { generarInforme } from "@/lib/analisis";
 import { describirErrorClaude } from "@/lib/claude";
 import type { MensajeAnalisis } from "@/lib/esquema";
+import { guardarInforme } from "@/lib/informes";
 import { pedidoAutenticado } from "@/lib/sesion";
 import { analisisSchema, erroresPorCampo } from "@/lib/validacion";
 
@@ -72,7 +73,22 @@ export async function POST(request: Request) {
         const informe = await generarInforme(validado.data, (mensaje) =>
           enviar({ tipo: "avance", mensaje }),
         );
-        enviar({ tipo: "resultado", informe });
+
+        // Se guarda para poder verlo después. Si el guardado falla, el informe
+        // igual se entrega: el análisis ya se hizo (y se pagó).
+        enviar({ tipo: "avance", mensaje: "Guardando el informe…" });
+        try {
+          const id = await guardarInforme(informe);
+          enviar({ tipo: "resultado", informe, id });
+        } catch (error) {
+          const motivo = error instanceof Error ? error.message : "error desconocido";
+          console.error("No se pudo guardar el informe:", motivo);
+          enviar({
+            tipo: "resultado",
+            informe,
+            avisoGuardado: `El informe no se pudo guardar (${motivo}). Descargalo si lo querés conservar.`,
+          });
+        }
       } catch (error) {
         // Mensaje en español y sin datos sensibles (claves, cadenas de conexión).
         console.error("Error en el análisis:", describirErrorClaude(error));
