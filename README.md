@@ -67,6 +67,8 @@ Mientras corre (1 a 3 minutos), la pantalla muestra el avance en vivo.
 | `src/lib/esquema.ts` | Formato de la matriz y del informe |
 | `src/lib/cache.ts` | **Único** módulo que toca la caché (se puede cambiar el almacenamiento sin tocar el resto) |
 | `src/lib/informes.ts` | **Único** módulo que guarda y lee los informes guardados |
+| `src/lib/usuarios.ts`, `src/lib/sesion.ts` | Usuarios, ingreso y cookie de sesión |
+| `src/lib/cupo.ts` | Límite de informes del usuario de demostración |
 | `src/app/page.tsx` | Inicio: nuevo informe o informes guardados |
 | `src/app/nuevo/`, `src/app/informes/` | Formulario, lista de informes e informe guardado |
 | `src/components/ResultadoInforme.tsx` | Pantalla del informe |
@@ -77,7 +79,12 @@ Mientras corre (1 a 3 minutos), la pantalla muestra el avance en vivo.
   `.env.example`, con los nombres y sin valores.
 - Las llamadas a Firecrawl, Anthropic y la base se hacen desde el servidor:
   ninguna clave llega al navegador.
-- La app pide una contraseña compartida para que nadie con el link gaste créditos.
+- La app pide usuario y contraseña para que nadie con el link gaste créditos.
+  Hay dos usuarios: `admin` (sin límite) y `pruebas`, de demostración, que
+  puede crear hasta 3 informes (`DEMO_MAX_INFORMES`); la pantalla se lo indica
+  con una leyenda. Todos ven todos los informes guardados, con su autor.
+- Las contraseñas viven solo en variables de entorno. La cookie de sesión lleva
+  el usuario firmado con `AUTH_SECRET`, así que no se puede cambiar a mano.
 
 ### Variables de entorno
 
@@ -86,7 +93,9 @@ Mientras corre (1 a 3 minutos), la pantalla muestra el avance en vivo.
 | `FIRECRAWL_API_KEY` | Leer los sitios |
 | `ANTHROPIC_API_KEY` | Usar Claude |
 | `DATABASE_URL` | Conexión a Postgres (caché e informes guardados) |
-| `APP_PASSWORD` | Contraseña para entrar a la app |
+| `APP_PASSWORD` | Contraseña del usuario `admin` |
+| `DEMO_PASSWORD` | Contraseña del usuario `pruebas` (vacía = desactivado) |
+| `DEMO_MAX_INFORMES` | Máximo de informes del usuario `pruebas` (por defecto 3) |
 | `AUTH_SECRET` | Secreto aleatorio de 32 caracteres o más para firmar la sesión |
 | `CLAUDE_MODEL` | Modelo de Claude (por defecto `claude-sonnet-5-5`) |
 | `CACHE_TTL_HOURS` | Horas de vigencia de la caché (por defecto 24) |
@@ -122,7 +131,8 @@ npm run probar:analisis -- scripts/ejemplos/caso-prueba-internet-hogar.json   # 
 
 1. Importar el repositorio en Vercel (Add New → Project).
 2. Cargar las variables de entorno en Settings → Environment Variables. Usar un
-   `AUTH_SECRET` y una `APP_PASSWORD` propios de producción.
+   `AUTH_SECRET` y una `APP_PASSWORD` propios de producción, y una
+   `DEMO_PASSWORD` inventada solo para la demo.
 3. Desplegar. La ruta del análisis tiene un tiempo máximo de 300 s (`maxDuration`).
 
 ## Limitaciones conocidas

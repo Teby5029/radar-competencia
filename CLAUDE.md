@@ -40,6 +40,12 @@ redespliega producción, así que solo se sube lo que ya está probado.
    calidad-precio"; el usuario puede cambiarlo en un campo opcional propio del
    formulario. Sigue las reglas de los datos: se basa solo en lo que está en la
    matriz y, si faltan datos para recomendar, lo dice en lugar de inventar.
+4. Usuarios: se entra con usuario y contraseña. "admin" no tiene límite;
+   "pruebas" es un usuario de demostración que puede crear hasta 3 informes
+   (configurable con DEMO_MAX_INFORMES) y la pantalla lo indica con una leyenda.
+   El límite se controla en el servidor. Todos los usuarios ven todos los
+   informes, con su autor. Las contraseñas solo en variables de entorno
+   (APP_PASSWORD, DEMO_PASSWORD).
 Los cambios en la base de datos son aditivos (tablas nuevas, sin tocar las que
 ya usa producción).
 
