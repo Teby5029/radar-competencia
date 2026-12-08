@@ -115,3 +115,11 @@ export type Informe = {
     dolaresClaude: number | null;
   };
 };
+
+// ── Mensajes que la ruta /api/analizar envía en vivo (una línea JSON cada uno) ──
+
+export type MensajeAnalisis =
+  | { tipo: "avance"; mensaje: string }
+  | { tipo: "latido" } // mantiene viva la conexión mientras no hay novedades
+  | { tipo: "resultado"; informe: Informe }
+  | { tipo: "error"; mensaje: string };

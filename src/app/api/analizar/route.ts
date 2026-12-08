@@ -1,14 +1,30 @@
-// Ruta del servidor que recibe el pedido de análisis.
-// Por ahora (paso 3) solo valida los datos. En los pasos siguientes acá se
-// llama a Firecrawl y a Claude.
-import { analisisSchema, erroresPorCampo } from "@/lib/validacion";
+// Ruta del servidor que corre un análisis completo.
+//
+// Un análisis tarda uno o dos minutos, así que la respuesta se envía "en vivo":
+// una línea de texto JSON por cada novedad (formato NDJSON).
+//   {"tipo":"avance","mensaje":"Leyendo el sitio de X…"}
+//   {"tipo":"latido"}                       ← mantiene viva la conexión
+//   {"tipo":"resultado","informe":{...}}    ← al terminar bien
+//   {"tipo":"error","mensaje":"..."}        ← si algo falla
+// Las claves de API se usan solo acá, en el servidor; nunca viajan al navegador.
+import { generarInforme } from "@/lib/analisis";
+import { describirErrorClaude } from "@/lib/claude";
+import type { MensajeAnalisis } from "@/lib/esquema";
 import { pedidoAutenticado } from "@/lib/sesion";
+import { analisisSchema, erroresPorCampo } from "@/lib/validacion";
+
+// Tiempo máximo de la ruta, en segundos. Vercel lo respeta al desplegar.
+export const maxDuration = 300;
+
+/** Cada cuántos milisegundos se manda un "latido" mientras no hay novedades. */
+const INTERVALO_LATIDO_MS = 15_000;
 
 export async function POST(request: Request) {
-  // Segundo control de sesión (el primero es el "portero" de src/proxy.ts).
-  // Esta ruta gasta créditos, así que se verifica también acá.
   if (!(await pedidoAutenticado(request))) {
-    return Response.json({ mensaje: "Necesitás iniciar sesión." }, { status: 401 });
+    return Response.json(
+      { mensaje: "Necesitás iniciar sesión." },
+      { status: 401 },
+    );
   }
 
   let cuerpo: unknown;
@@ -21,10 +37,9 @@ export async function POST(request: Request) {
     );
   }
 
-  // Validación del servidor: se aplica siempre, aunque la pantalla ya haya validado.
-  const resultado = analisisSchema.safeParse(cuerpo);
-  if (!resultado.success) {
-    const errores = erroresPorCampo(resultado.error);
+  const validado = analisisSchema.safeParse(cuerpo);
+  if (!validado.success) {
+    const errores = erroresPorCampo(validado.error);
     return Response.json(
       {
         mensaje: errores.general
@@ -36,9 +51,44 @@ export async function POST(request: Request) {
     );
   }
 
-  return Response.json({
-    mensaje:
-      "Datos válidos. La lectura de sitios y el armado de la matriz se conectan en los próximos pasos.",
-    datos: resultado.data,
+  const codificador = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controlador) {
+      let cerrado = false;
+      const enviar = (m: MensajeAnalisis) => {
+        if (cerrado) return;
+        try {
+          controlador.enqueue(codificador.encode(JSON.stringify(m) + "\n"));
+        } catch {
+          cerrado = true; // el navegador cerró la conexión
+        }
+      };
+      const latido = setInterval(
+        () => enviar({ tipo: "latido" }),
+        INTERVALO_LATIDO_MS,
+      );
+
+      try {
+        const informe = await generarInforme(validado.data, (mensaje) =>
+          enviar({ tipo: "avance", mensaje }),
+        );
+        enviar({ tipo: "resultado", informe });
+      } catch (error) {
+        // Mensaje en español y sin datos sensibles (claves, cadenas de conexión).
+        console.error("Error en el análisis:", describirErrorClaude(error));
+        enviar({ tipo: "error", mensaje: describirErrorClaude(error) });
+      } finally {
+        clearInterval(latido);
+        if (!cerrado) controlador.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Accel-Buffering": "no", // evita que un proxy junte todo antes de enviarlo
+    },
   });
 }
