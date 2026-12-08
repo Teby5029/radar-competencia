@@ -20,6 +20,7 @@ import Typography from "@mui/material/Typography";
 import ResultadoInforme from "@/components/ResultadoInforme";
 import type { Informe, MensajeAnalisis } from "@/lib/esquema";
 import {
+  CRITERIO_POR_DEFECTO,
   MAX_COMPETIDORES,
   MIN_COMPETIDORES,
   analisisSchema,
@@ -58,6 +59,7 @@ export default function FormularioAnalisis() {
   const proximoId = useRef(MIN_COMPETIDORES + 1);
   const [rubro, setRubro] = useState("");
   const [contexto, setContexto] = useState("");
+  const [criterio, setCriterio] = useState("");
   const [competidores, setCompetidores] = useState<FilaCompetidor[]>([
     { id: 1, nombre: "", url: "" },
     { id: 2, nombre: "", url: "" },
@@ -134,6 +136,7 @@ export default function FormularioAnalisis() {
     const datos = {
       rubro,
       contexto,
+      criterio,
       competidores: competidores.map(({ nombre, url }) => ({ nombre, url })),
       forzarLectura,
     };
@@ -248,6 +251,23 @@ export default function FormularioAnalisis() {
               }
               multiline
               minRows={2}
+              fullWidth
+            />
+
+            <TextField
+              label="Criterio de recomendación (opcional)"
+              placeholder="Ej.: el precio más bajo; la mayor velocidad; el mejor soporte técnico"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={criterio}
+              onChange={(e) => {
+                setCriterio(e.target.value);
+                limpiarError("criterio");
+              }}
+              error={Boolean(errores.criterio)}
+              helperText={
+                errores.criterio ??
+                `Qué priorizar al recomendar qué comprar o contratar. Si lo dejás vacío: ${CRITERIO_POR_DEFECTO}.`
+              }
               fullWidth
             />
 

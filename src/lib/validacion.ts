@@ -9,6 +9,9 @@ z.config(z.locales.es());
 export const MIN_COMPETIDORES = 2;
 export const MAX_COMPETIDORES = 4;
 
+/** Criterio de la recomendación de compra cuando el usuario no indica otro. */
+export const CRITERIO_POR_DEFECTO = "mejor relación calidad-precio";
+
 // Si el usuario escribe "ejemplo.com" sin "https://", se lo agregamos.
 function agregarProtocolo(valor: unknown) {
   if (typeof valor !== "string") return valor;
@@ -43,6 +46,13 @@ export const analisisSchema = z
       .string()
       .trim()
       .max(500, "El contexto puede tener hasta 500 caracteres.")
+      .default(""),
+    // Criterio para la recomendación de compra. Si queda vacío, se usa
+    // CRITERIO_POR_DEFECTO.
+    criterio: z
+      .string()
+      .trim()
+      .max(200, "El criterio puede tener hasta 200 caracteres.")
       .default(""),
     competidores: z
       .array(competidorSchema)

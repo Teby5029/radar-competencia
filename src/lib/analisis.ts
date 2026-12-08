@@ -6,6 +6,7 @@
 import { claveDeUrl, horasDeVigencia } from "@/lib/cache";
 import { armarMatriz } from "@/lib/claude";
 import {
+  MAX_CARACTERES_RECOMENDACION,
   NO_ENCONTRADO,
   type Dato,
   type DatoModelo,
@@ -15,7 +16,7 @@ import {
 } from "@/lib/esquema";
 import { investigarSitio, type PaginaLeida, type ResultadoSitio } from "@/lib/firecrawl";
 import { palabrasDelUsuario } from "@/lib/seleccion-paginas";
-import type { DatosAnalisis } from "@/lib/validacion";
+import { CRITERIO_POR_DEFECTO, type DatosAnalisis } from "@/lib/validacion";
 
 /** Avisos de avance para mostrar en pantalla mientras corre el análisis. */
 export type Avance = (mensaje: string) => void;
@@ -78,6 +79,24 @@ function verificarDato(
   return { ...base, verificacion };
 }
 
+/**
+ * Asegura que la recomendación no pase del máximo: si es más larga, la corta
+ * en la última oración completa que entra (o en la última palabra, si no hay).
+ */
+export function acotarRecomendacion(texto: string): { texto: string; recortada: boolean } {
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  if (limpio.length <= MAX_CARACTERES_RECOMENDACION) return { texto: limpio, recortada: false };
+
+  const inicio = limpio.slice(0, MAX_CARACTERES_RECOMENDACION);
+  const finDeOracion = Math.max(inicio.lastIndexOf(". "), inicio.lastIndexOf("; "));
+  if (finDeOracion > MAX_CARACTERES_RECOMENDACION / 2) {
+    return { texto: inicio.slice(0, finDeOracion + 1), recortada: true };
+  }
+  const corte = inicio.slice(0, MAX_CARACTERES_RECOMENDACION - 1);
+  const espacio = corte.lastIndexOf(" ");
+  return { texto: (espacio > 0 ? corte.slice(0, espacio) : corte).trimEnd() + "…", recortada: true };
+}
+
 /** Supuestos que la app conoce sin necesidad de Claude. */
 function supuestosDeLaApp(
   datos: DatosAnalisis,
@@ -129,9 +148,12 @@ export async function generarInforme(datos: DatosAnalisis, avance: Avance = () =
 
   // 2) Pedirle la matriz a Claude.
   avance("Armando la matriz comparativa con Claude…");
+  const criterioPorDefecto = !datos.criterio.trim();
+  const criterio = criterioPorDefecto ? CRITERIO_POR_DEFECTO : datos.criterio.trim();
   const modelo = await armarMatriz(
     datos.rubro,
     datos.contexto,
+    criterio,
     sitios.map((s) => ({
       nombre: s.nombre,
       urlSitio: s.urlSitio,
@@ -174,13 +196,28 @@ export async function generarInforme(datos: DatosAnalisis, avance: Avance = () =
     };
   });
 
+  // 4) Recomendación: criterio usado y control de largo.
+  const recomendacion = acotarRecomendacion(modelo.respuesta.recomendacion);
+  const supuestos = supuestosDeLaApp(datos, sitios, modelo.recortadas);
+  if (criterioPorDefecto) {
+    supuestos.push(
+      `La recomendación de compra usa el criterio por defecto ("${CRITERIO_POR_DEFECTO}") porque no se indicó otro.`,
+    );
+  }
+  if (recomendacion.recortada) {
+    supuestos.push(
+      `La recomendación superaba los ${MAX_CARACTERES_RECOMENDACION} caracteres y se acortó.`,
+    );
+  }
+
   return {
     rubro: datos.rubro,
     contexto: datos.contexto,
     generadoEn: new Date().toISOString(),
     modelo: modelo.modelo,
     competidores,
-    supuestosDeLaApp: supuestosDeLaApp(datos, sitios, modelo.recortadas),
+    recomendacion: { texto: recomendacion.texto, criterio, criterioPorDefecto },
+    supuestosDeLaApp: supuestos,
     supuestosDelModelo: modelo.respuesta.supuestos_y_aclaraciones,
     costos: {
       creditosFirecrawl: sitios.reduce((t, s) => t + s.resultado.creditosUsados, 0),

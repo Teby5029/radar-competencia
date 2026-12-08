@@ -58,6 +58,11 @@ async function main() {
     }
   }
 
+  const r = informe.recomendacion;
+  console.log(`\n══ Recomendación (criterio: ${r.criterio}${r.criterioPorDefecto ? ", por defecto" : ""}) ══`);
+  console.log(`  ${r.texto}`);
+  console.log(`  (${r.texto.length} caracteres)`);
+
   console.log("\n══ Supuestos y aclaraciones ══");
   [...informe.supuestosDeLaApp, ...informe.supuestosDelModelo].forEach((s) => console.log(`  - ${s}`));
 

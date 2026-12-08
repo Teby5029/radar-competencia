@@ -2,7 +2,8 @@
 
 // Muestra la matriz comparativa: propuesta de valor, funcionalidades y precios
 // de cada competidor. Cada dato lleva su fuente, su fecha de lectura y el
-// resultado de la verificación. Al final, "Supuestos y aclaraciones" y costos.
+// resultado de la verificación. Después de los precios, la recomendación de
+// compra; al final, "Supuestos y aclaraciones" y costos.
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -470,6 +471,27 @@ export default function ResultadoInforme({ informe }: { informe: Informe }) {
           ))}
         </Stack>
       </Seccion>
+
+      {/* Recomendación de compra o contratación (después de los precios) */}
+      {informe.recomendacion && (
+        <Seccion titulo="Recomendación">
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Criterio: {informe.recomendacion.criterio}
+            {informe.recomendacion.criterioPorDefecto && " (por defecto)"}
+          </Typography>
+          <Typography sx={{ whiteSpace: "pre-line" }}>
+            {informe.recomendacion.texto}
+          </Typography>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: "block", mt: 1.5 }}
+          >
+            Surge solo de lo que cada sitio publica en las páginas leídas. Antes
+            de decidir, revisá los supuestos y aclaraciones de abajo.
+          </Typography>
+        </Seccion>
+      )}
 
       {/* Supuestos y aclaraciones (exigido en cada informe) */}
       <Seccion titulo="Supuestos y aclaraciones">

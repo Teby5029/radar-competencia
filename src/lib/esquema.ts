@@ -11,6 +11,9 @@ import { z } from "zod";
 
 export const NO_ENCONTRADO = "no encontrado";
 
+/** Largo máximo de la recomendación de compra, en caracteres. */
+export const MAX_CARACTERES_RECOMENDACION = 400;
+
 // ── Lo que devuelve Claude ────────────────────────────────────────────────
 
 const datoModelo = z.object({
@@ -52,6 +55,11 @@ const competidorModelo = z.object({
 
 export const respuestaModeloSchema = z.object({
   competidores: z.array(competidorModelo),
+  recomendacion: z
+    .string()
+    .describe(
+      `Recomendación de compra o contratación según el criterio indicado, basada solo en los datos de la matriz. Máximo ${MAX_CARACTERES_RECOMENDACION} caracteres.`,
+    ),
   supuestos_y_aclaraciones: z
     .array(z.string())
     .describe("Todo lo que condiciona la comparación: zona, tipo de cliente, promociones, datos faltantes, diferencias de alcance entre competidores."),
@@ -103,6 +111,13 @@ export type Informe = {
   generadoEn: string;
   modelo: string;
   competidores: CompetidorInforme[];
+  /** Recomendación de compra o contratación (va después de los precios). */
+  recomendacion: {
+    texto: string;
+    /** Criterio que se usó (el del usuario o el de por defecto). */
+    criterio: string;
+    criterioPorDefecto: boolean;
+  };
   /** Supuestos detectados por la app (páginas fallidas, caché, contexto faltante…). */
   supuestosDeLaApp: string[];
   /** Supuestos y aclaraciones que agregó Claude a partir de las páginas. */
