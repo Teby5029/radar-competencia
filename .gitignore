@@ -31,3 +31,6 @@ desktop.ini
 # Tests y certificados
 /coverage
 *.pem
+
+# Documentos de entrega que no se publican
+/docs/memoria-v1/
