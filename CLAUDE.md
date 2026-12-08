@@ -25,6 +25,24 @@ La V1 debe cumplir todo lo siguiente:
 Fuera de la V1: informes guardados (V2) y la conexión con el caso "Voz del
 cliente" (extra). Ver "Versiones y extras".
 
+## Alcance de la V2
+La V1 quedó marcada con el tag `v1.0`. La V2 se trabaja en `main`; cada push
+redespliega producción, así que solo se sube lo que ya está probado.
+1. Informes guardados: cada análisis terminado se guarda solo y se puede volver
+   a abrir cuando se quiera, sin llamar de nuevo a Firecrawl ni a Claude. Se
+   pueden ver y descargar, no borrar. El código del guardado va aislado en un
+   solo módulo, como la caché.
+2. Pantalla de inicio con dos opciones: "Nuevo informe" e "Informes guardados".
+   Desde el formulario, la lista y cada informe se puede volver al inicio. Al
+   terminar un análisis, la app lleva a la página del informe guardado.
+3. Recomendación de compra o contratación, después de la sección de precios y
+   de 400 caracteres como máximo. El criterio por defecto es "mejor relación
+   calidad-precio"; el usuario puede cambiarlo en un campo opcional propio del
+   formulario. Sigue las reglas de los datos: se basa solo en lo que está en la
+   matriz y, si faltan datos para recomendar, lo dice en lugar de inventar.
+Los cambios en la base de datos son aditivos (tablas nuevas, sin tocar las que
+ya usa producción).
+
 ## Diseño independiente del rubro
 La app sirve para cualquier producto o rubro. Nada del código, de los textos ni
 de las instrucciones al modelo puede depender de una empresa o un producto
@@ -123,6 +141,6 @@ se obtiene la matriz con fuente en cada dato y la sección de supuestos, y la ap
 está desplegada.
 
 ## Versiones y extras
-- V2 (posterior): informes guardados. Dejar la V1 preparada, sin construirla.
+- V2 (en curso): ver "Alcance de la V2".
 - Extra del curso (posterior): mostrar también el reporte del caso "Voz del
   cliente", con ambos casos conectados. Detalles pendientes.
