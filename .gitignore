@@ -32,5 +32,5 @@ desktop.ini
 /coverage
 *.pem
 
-# Documentos de entrega que no se publican
-/docs/memoria-v1/
+# Documentos del proyecto: nunca se suben al repo (ver CLAUDE.md)
+/docs/

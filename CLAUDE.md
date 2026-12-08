@@ -95,6 +95,15 @@ cualquier otro secreto.
   avisame para revocarla y generar otra. Borrarla del código no alcanza, porque
   queda en el historial.
 
+## Carpeta docs/: nunca va al repo
+- Todo lo que está en `docs/` (memorias, entregas, notas, PDFs, cualquier
+  archivo y subcarpeta) es solo local, igual que `.env`.
+- `docs/` está en .gitignore. No lo saques de ahí, no uses `git add -f` sobre
+  esa carpeta y no copies su contenido a otras partes del repo.
+- Antes de cada commit, revisá que no se cuele ningún archivo de `docs/`.
+- Si un archivo de `docs/` llegó a un commit, avisame: borrarlo después no
+  alcanza, porque queda en el historial.
+
 ## Forma de trabajo
 - Empezá en modo plan: leé este archivo completo, proponé un plan por pasos y
   esperá mi aprobación antes de escribir código.
