@@ -9,7 +9,8 @@
     "lint": "eslint",
     "probar:cache": "tsx scripts/probar-cache.ts",
     "probar:firecrawl": "tsx scripts/probar-firecrawl.ts",
-    "probar:analisis": "tsx scripts/probar-analisis.ts"
+    "probar:analisis": "tsx scripts/probar-analisis.ts",
+    "probar:informes": "tsx scripts/probar-informes.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
